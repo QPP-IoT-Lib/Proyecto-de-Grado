@@ -51,20 +51,24 @@ El caso de la ESP32 es el más informativo, porque es el único de los cuatro qu
 \toprule
 \textbf{Fuente} & \textbf{Periodo medio (ciclos)} & \textbf{$\sigma$} & \textbf{Autocorr. lag 1} & \textbf{$\hat{H}_\infty$ ($2 \cdot 10^4$)} & \textbf{$\hat{H}_\infty$ ($10^6$)} & \textbf{$h$} \\
 \midrule
+\multicolumn{7}{@{}l}{\textit{(a) Medición directa del fenómeno físico: periodo de un oscilador RC frente al cristal}} \\
 Mega 2560, perro guardián & 271\,716 (16.98~ms) & 62.1 & 0.97 & 2.14 & \textbf{1.62} & 1 \\
 Nano, perro guardián & 266\,255 (16.64~ms) & 52.7 & 0.93 & 2.98 & \textbf{2.24} & 1 \\
 nRF52840, LFRC $\times 32$ & 111\,477 & 40.1 & $-0.61$ & 0.61 & \textbf{0.60} & no se usa \\
-nRF52840, RNG en hardware & -- & -- & -- & 6.89 & \textbf{7.24} & 4 \\
 ESP32, reloj lento RTC $\times 256$ & 65\,744 (1.64~ms)$^{*}$ & 41.2 & 0.98 & 2.64 & \textbf{2.57} & no se usa \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{(b) Salida observable de un periférico RNG, que puede incluir procesamiento interno}$^{\dagger}$} \\
+nRF52840, RNG en hardware & -- & -- & -- & 6.89 & \textbf{7.24} & 4 \\
 ESP32, RNG con ruido del ADC & -- & -- & -- & 6.26 & \textbf{7.15} & 4 \\
 \bottomrule
 \end{tabularx}
 
 \vspace{2pt}
-{\footnotesize\raggedright $^{*}$ En ciclos del cristal de 40 MHz; en las demás fuentes, en ciclos del reloj de la CPU.\par}
+{\footnotesize\raggedright $^{*}$ En ciclos del cristal de 40 MHz; en las demás fuentes, en ciclos del reloj de la CPU.\\
+$^{\dagger}$ Las cifras del grupo (b) no caracterizan directamente el ruido físico interno: se obtuvieron sobre los bytes que entrega el periférico, posiblemente después de una corrección de sesgo u otro procesamiento. No son comparables, en nivel de caracterización, con las del grupo (a).\par}
 \end{table}
 
-\paragraph{Alcance de la estimación sobre cada fuente.} En los AVR se evalúa directamente una medición temporal entre el oscilador del perro guardián y el reloj de referencia. En cambio, los valores del nRF52840 y de la ESP32 proceden de los bytes accesibles de sus periféricos RNG, no de las señales de ruido internas antes de cualquier procesamiento. En particular, el nRF52840 utiliza corrección digital de sesgo. Por ello, las cifras de la Tabla~\ref{tab:res_fuentes} son estimaciones empíricas sobre las secuencias capturadas; los valores $h$ son presupuestos conservadores de operación empleados en esta implementación y no certificaciones de entropía física emitidas por el NIST ni una caracterización formal completa de SP 800-90B. Su validez debe revisarse para otras condiciones de operación y otros ejemplares del \textit{hardware}.
+\paragraph{Alcance de la estimación sobre cada fuente.} La Tabla~\ref{tab:res_fuentes} separa dos niveles de caracterización distintos. En los AVR (y en los osciladores RC del nRF52840 y de la ESP32) se evalúa directamente una medición temporal entre un oscilador físico y el reloj de referencia, es decir, la fuente de ruido misma. En cambio, los valores de los RNG del nRF52840 y de la ESP32 proceden de los bytes accesibles de sus periféricos, no de las señales de ruido internas antes de cualquier procesamiento. En particular, el nRF52840 utiliza corrección digital de sesgo. La consecuencia metodológica es que, en estas dos plataformas, no se está caracterizando la fuente física interna, como sí se hace con el oscilador del perro guardián, sino la salida observable de un periférico que puede incorporar procesamiento determinístico; y, como argumenta este mismo trabajo a propósito de la referencia, los estimadores aplicados a una salida procesada pueden sobrestimar la entropía de la fuente que la produjo. Las tres plataformas, por tanto, no tienen el mismo nivel de caracterización de fuente. Por ello, las cifras de la Tabla~\ref{tab:res_fuentes} son estimaciones empíricas sobre las secuencias capturadas; los valores $h$ son presupuestos conservadores de operación empleados en esta implementación y no certificaciones de entropía física emitidas por el NIST ni una caracterización formal completa de SP 800-90B. Su validez debe revisarse para otras condiciones de operación y otros ejemplares del \textit{hardware}.
 
 En ambos AVR, el estimador determinante fue \textit{t-tuple}. Con un millón de muestras, ese estimador encuentra más estructura que con 20\,000, porque el periodo del perro guardián deriva lentamente (autocorrelación de 0.93 a 0.97 en el millón de muestras) y los valores estimados bajaron entre 24 y 25\,\%. La Tabla~\ref{tab:res_estimadores_avr} detalla los estimadores. El presupuesto operativo de $h=1$ bit por muestra se encuentra por debajo de las estimaciones observadas, con una relación de $1.6\times$ en el Mega y de $2.2\times$ en el Nano. Con ocho muestras por byte, la suma de las estimaciones por muestra equivale aproximadamente a 12.9 bits en el Mega y 17.9 en el Nano antes de la caminata. Estas cifras no acreditan por sí solas la entropía de cada byte de salida, pues no se ha demostrado cuánta entropía conserva la transformación.
 
@@ -218,7 +222,7 @@ Las cuatro salidas presentan resultados estadísticos globalmente favorables, ni
 
 Cada falla corresponde a un único flujo de los 8 que falla una subprueba: en el Mega, 6 plantillas de \textit{NonOverlappingTemplate} y la prueba \textit{Serial}, en el Nano, 7 plantillas y la prueba \textit{Universal}, en el nRF52840, 10 plantillas y 2 variantes de \textit{RandomExcursions}, y en la ESP32, 9 plantillas, una variante de \textit{RandomExcursions} y una de \textit{RandomExcursionsVariant} (en estas dos, 2 de los 3 flujos aplicables). Ninguna subprueba falla en más de un flujo. El valor de monobit del Nano ($p = 0.015$) supera el umbral de 0.01, y los 8 flujos del Nano superan la prueba \textit{Frequency} de SP 800-22, que mide la misma propiedad.
 
-En \texttt{ea\_non\_iid}, el valor determinante en las cuatro placas proviene de la evaluación por bits, multiplicada por 8 (en el Mega, la estimación por símbolos fue de 7.889, en el Nano, de 7.334 y en la ESP32, de 7.354, ambas por \textit{t-tuple}). Las cuatro cifras quedan entre 7.26 y 7.36 bits por byte, del mismo orden que las de los RNG crudos del nRF52840 (7.24) y de la ESP32 (7.15). En el nRF52840 y en la ESP32, el valor de la salida (7.28 y 7.31) es cercano al del RNG crudo, lo que indica que la caminata de QPP no añadió ni destruyó sesgo medible. En los AVR, la fuente cruda tiene solo entre 1.6 y 2.2 bits por muestra, las 8 muestras por byte respaldan al menos 12.9 bits evaluados por byte en el Mega y 17.9 en el Nano, de los cuales se acreditan 8, y la salida no muestra el sesgo de la fuente. En la ESP32, las 4 muestras por byte respaldan al menos 28.6 bits evaluados, de los cuales se acreditan 16. Como en las muestras cortas, estas cifras son compatibles con una salida de entropía completa, pero no la demuestran. La afirmación de entropía de la variante IoT descansa en la evaluación de la fuente cruda de la Sección~\ref{sec:res_fuentes} y en las pruebas de salud continuas, no en la salida.
+En \texttt{ea\_non\_iid}, el valor determinante en las cuatro placas proviene de la evaluación por bits, multiplicada por 8 (en el Mega, la estimación por símbolos fue de 7.889, en el Nano, de 7.334 y en la ESP32, de 7.354, ambas por \textit{t-tuple}). Las cuatro cifras quedan entre 7.26 y 7.36 bits por byte, del mismo orden que las de los RNG crudos del nRF52840 (7.24) y de la ESP32 (7.15). En el nRF52840 y en la ESP32, el valor de la salida (7.28 y 7.31) es cercano al del RNG crudo, lo que indica que la caminata de QPP no añadió ni destruyó sesgo \emph{medible}; no demuestra, en cambio, que la caminata conserve la entropía de las muestras, porque los estimadores aplicados a una salida procesada miden su apariencia y no la entrada impredecible que la produjo (Sección~\ref{sec:acondicionamiento}). En los AVR, la fuente cruda tiene solo entre 1.6 y 2.2 bits por muestra, las 8 muestras por byte suman unos 12.9 bits estimados por byte en el Mega y 17.9 en el Nano, de los cuales se presupuestan 8, y la salida no muestra el sesgo de la fuente. En la ESP32, las 4 muestras por byte suman unos 28.6 bits estimados sobre la salida del periférico, de los cuales se presupuestan 16. Como en las muestras cortas, estas cifras son compatibles con una salida de entropía completa, pero no la demuestran. La afirmación de entropía de la variante IoT descansa en la evaluación de la fuente cruda de la Sección~\ref{sec:res_fuentes} y en las pruebas de salud continuas, no en la salida, y se limita a un presupuesto a la \emph{entrada} de la tubería: no establece cuánta de esa entropía llega al acondicionador.
 
 \section{E4: la referencia en anfitriones rápidos}
 \label{sec:res_anfitriones}
@@ -453,18 +457,23 @@ El acondicionador entrega su salida en bloques de 32 bytes y cada bloque requier
 
 La Tabla~\ref{tab:sintesis_resultados} resume los resultados frente a las preguntas de investigación.
 
-\begin{table}[H]
-\centering
+\begin{xltabular}{\textwidth}{@{}L{0.30\textwidth}Y@{}}
 \caption{Síntesis de resultados}
-\label{tab:sintesis_resultados}
-\begin{tabularx}{\textwidth}{@{}L{0.30\textwidth}Y@{}}
+\label{tab:sintesis_resultados}\\
 \toprule
 \textbf{Pregunta} & \textbf{Resultado} \\
 \midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\textit{(continuación)}} \\
+\toprule
+\textbf{Pregunta} & \textbf{Resultado} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
 ¿Reproduce la referencia el comportamiento publicado? & Parcialmente. Reproduce la min-entropía IID publicada (7.85 bits por byte), pero la salida cruda no supera SP 800-22 ni ENT debido a un sesgo estructural del bit 7, que puede predecirse analíticamente. Una vez acondicionada, la salida supera las pruebas estadísticas con una tasa de fallas compatible con la esperada por azar. \\
 ¿Aporta el \textit{jitter} de ejecución la entropía contabilizada? (H1) & No. En las cuatro placas, incluida la ESP32, que ejecuta desde Flash a través de una caché, la traza es idéntica bit a bit tras cada reinicio en las condiciones evaluadas. En los anfitriones rápidos se observaron trazas variables, pero el análisis de residuos condicionados a $n_p$ produjo estimaciones de 0.375 a 0.407 bits de min-entropía por ciclo, aproximadamente 1.9--2.0 bits por byte frente a los 8 contabilizados. Estas estimaciones podrían ser optimistas frente a un adversario que conozca el estado interno completo y no constituyen una cota inferior demostrada de entropía fresca. Las pruebas estadísticas de la salida no permiten detectar por sí solas estos problemas de entropía de entrada. \\
-¿Qué fuente física la sustituye y a qué costo? (H2) & El perro guardián frente al Timer1 en AVR obtuvo estimaciones de 1.62 y 2.24 bits por muestra, con un presupuesto operativo de $h=1$ bit por muestra; las salidas observables de los RNG integrados del nRF52840 y de la ESP32 obtuvieron 7.24 y 7.15 bits por byte, respectivamente, con un presupuesto operativo de $h=4$ bits por byte y con la fuente de ruido del ADC activada en la ESP32. Estos valores no constituyen una acreditación formal de las fuentes. La variante IoT alcanza 7.4 B/s en AVR, 101 B/s en el nRF52840 y 385 B/s en la ESP32, con 2.9 a 6.5 KB de \textit{firmware} en los AVR y el nRF52840, y su salida presenta resultados estadísticos globalmente favorables sobre 1\,000\,000 de bytes en las cuatro placas. \\
-¿Se integra con Ascon-AEAD128 en un microcontrolador de 8 bits? (H2) & Sí. La pila completa ocupa entre 15.7 y 21.0 KB de Flash con los \textit{backends} compactos y cabe en un ATmega328P. En las cuatro placas generó una clave distinta en cada reinicio y cifró y descifró de forma idéntica a \texttt{ascon-c}; la primera clave tarda 8.7 a 8.8~s en AVR, 0.7~s en el nRF52840 y 0.2~s en la ESP32, y cifrar 64 bytes, 7.8 y 0.23~ms en AVR y en el nRF52840. Ascon supera KAT, ACVP y las pruebas diferenciales. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+¿Qué fuente física la sustituye y a qué costo? (H2) & El perro guardián frente al Timer1 en AVR obtuvo estimaciones de 1.62 y 2.24 bits por muestra, con un presupuesto operativo de $h=1$ bit por muestra; en el nRF52840 y la ESP32 no se caracterizó la fuente física interna, sino la salida observable de sus RNG integrados, que obtuvo 7.24 y 7.15 bits por byte, respectivamente, con un presupuesto operativo de $h=4$ bits por byte y con la fuente de ruido del ADC activada en la ESP32. Estos valores no constituyen una acreditación formal de las fuentes. La variante IoT produce, antes del acondicionamiento, 7.4--7.5 B/s en AVR, 101 B/s en el nRF52840 y 385 B/s en la ESP32 (aproximadamente la mitad tras SHA-256), con 2.9 a 6.5 KB de \textit{firmware} en los AVR y el nRF52840, y esa salida presenta resultados estadísticos globalmente favorables sobre 1\,000\,000 de bytes en las cuatro placas. \\
+¿Se integra con Ascon-AEAD128 en un microcontrolador de 8 bits? (H2) & Sí. La pila completa ocupa entre 15.7 y 21.0 KB de Flash con los \textit{backends} compactos y cabe en un ATmega328P. En las cuatro placas generó una clave distinta en cada reinicio y cifró y descifró de forma idéntica a \texttt{ascon-c}; la primera clave tarda 8.7 a 8.8~s en AVR, 0.7~s en el nRF52840 y 0.2~s en la ESP32, y cifrar 64 bytes, 7.8 y 0.23~ms en AVR y en el nRF52840. Ascon supera KAT, ACVP y las pruebas diferenciales. Esto respalda la viabilidad funcional de la integración, no que las claves tengan 128 bits de min-entropía. \\
+\end{xltabular}
+

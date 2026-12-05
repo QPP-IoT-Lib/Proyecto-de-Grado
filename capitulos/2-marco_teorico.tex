@@ -278,7 +278,7 @@ El número total de permutaciones posibles es:
 
 donde $\Pi$ representa el conjunto de todas las permutaciones sobre $\mathcal{S}$.
 
-Para $n=8$, el número de estados es $256$, y el espacio de permutaciones tiene tamaño $256!$. Este espacio es mucho mayor que el espacio lineal de claves de $8$ bits, lo que explica el interés de QPP desde la perspectiva de la entropía combinatoria.
+Para $n=8$, el número de estados es $256$, y el espacio de permutaciones tiene tamaño $256!$. Este espacio es mucho mayor que el espacio lineal de claves de $8$ bits, lo que explica el interés que sus autores atribuyen a QPP desde la perspectiva de la entropía combinatoria.
 
 \subsection{Representación matricial}
 
@@ -310,7 +310,7 @@ El conmutador se define como:
     [P_i,P_j] = P_iP_j - P_jP_i
 \end{equation}
 
-Cuando $[P_i,P_j] \neq 0$, el orden de aplicación de las permutaciones altera el resultado. Esta propiedad tiene implicaciones criptográficas, porque un adversario no solo tendría que identificar las permutaciones utilizadas, sino también su orden correcto.
+Cuando $[P_i,P_j] \neq 0$, el orden de aplicación de las permutaciones altera el resultado. Los autores de QPP señalan que, en consecuencia, un adversario no solo tendría que identificar las permutaciones utilizadas, sino también su orden correcto. La no conmutatividad es, sin embargo, una propiedad algebraica general de la composición de permutaciones y, por sí sola, no establece la dificultad de recuperar la clave de un esquema concreto.
 
 \subsection{Entropía del espacio de permutaciones}
 
@@ -320,7 +320,9 @@ La entropía asociada a la selección uniforme de una permutación dentro del es
     H(\Pi) = \log_2((2^n)!)
 \end{equation}
 
-Usando aproximaciones derivadas de Stirling, para valores grandes de $n$ esta cantidad crece de manera superlineal respecto al número de estados. Este crecimiento es una de las razones por las que QPP ha sido propuesto como un marco de interés para la criptografía cuánticamente segura.
+Usando aproximaciones derivadas de Stirling, para valores grandes de $n$ esta cantidad crece de manera superlineal respecto al número de estados. Este crecimiento ha motivado que QPP se explore en la literatura en el contexto de la criptografía poscuántica.
+
+Conviene, sin embargo, distinguir esta cantidad de la seguridad de un esquema. $H(\Pi)$ es la entropía de una permutación elegida uniformemente entre todas las posibles; en un esquema concreto, las permutaciones se derivan de una clave secreta de longitud finita mediante un procedimiento determinístico, de modo que el espacio efectivo de claves está acotado por esa clave y no por $(2^n)!$. Además, ni el tamaño combinatorio del espacio ni la no conmutatividad demuestran por sí solos resistencia frente a algoritmos cuánticos o clásicos: esa resistencia depende de la estructura del esquema y de los ataques conocidos contra él, y debe establecerse mediante un análisis de seguridad específico. En este trabajo, QPP interviene únicamente como mecanismo de un generador de números aleatorios, y no se le atribuye ninguna garantía de seguridad poscuántica.
 
 \begin{table}[H]
 \centering
